@@ -6,6 +6,17 @@ How can a release change the database schema without giving the running service 
 
 This repository documents three designs. It contains no application code, infrastructure or credentials.
 
+## Deployment and recovery guides
+
+Start with the **[independent recovery pipeline specification](docs/04-independent-recovery-pipeline/README.md)** for the stage contract, AWS calls and restart behavior. The guides below expand option 1. They describe a proposed implementation.
+
+1. [Spinnaker deployment and migration selection](docs/01-spinnaker-deployment/README.md)
+2. [Automatic and manual application rollback](docs/02-application-rollback/README.md)
+3. [Database rollback, forward repair and data recovery](docs/03-database-recovery/README.md)
+4. [Independent recovery pipeline implementation specification](docs/04-independent-recovery-pipeline/README.md)
+5. [IAM roles and database permissions](docs/05-iam-security/README.md)
+6. [Recovery scenarios and acceptance tests](docs/06-failure-scenarios/README.md)
+
 ## Options
 
 | Design | Where Liquibase runs | Main advantage | Main trade-off |
