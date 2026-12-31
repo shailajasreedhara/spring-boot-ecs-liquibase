@@ -19,15 +19,26 @@ Each source below addresses part of the problem. The combination of Spinnaker, S
 ## Code and operating examples
 
 - [AWS ECS deployment action](https://github.com/aws-actions/amazon-ecs-deploy-task-definition). The ad hoc task example shows how a workflow can run a migration and wait for the task to stop. Our proposed job also checks the container exit code and the resulting schema.
-- [Muya’s ECS task action](https://github.com/muya/amazon-ecs-run-task) and [author’s write-up](https://blog.muya.co.ke/announcing-amazon-ecs-run-task/). A practitioner describes using a one-off ECS task for migrations. The older post reflects the AWS action's capabilities at publication. See the current AWS repository above for its own task support.
-- [adulbrich/eecs-capstone deployment guide](https://github.com/adulbrich/eecs-capstone/blob/main/DEPLOYMENT.md). An example of running migrations before traffic and invoking a migration independently. It uses a different application stack.
 - [Spinnaker · Automated rollbacks](https://spinnaker.io/docs/guides/user/kubernetes/automated-rollbacks/). The Kubernetes provider illustrates manual and conditional undo stages. For ECS, follow the [owning deployment controller](../02-application-rollback/README.md) instead of copying a Kubernetes stage.
 
-## Failure reports worth turning into tests
+## Worked example · Run one migration before green starts
 
-| Discussion | Test to add to a disposable environment |
+Assume blue serves v1 and the v2 image contains a Liquibase changeset that adds a nullable column. The pipeline records the v2 image digest and a pre-release tag before submitting the migration. The service and the migration task use separate IAM roles.
+
+| Step | What the pipeline does | When to stop |
+| --- | --- | --- |
+| Prepare | Verify that blue can still read and write with the new column. Save the release ID and intended task definition revision. | Compatibility is unknown or another release owns the schema lock. |
+| Migrate | Call ECS RunTask once with the migration profile and dba_role. Persist the task ARN. | Launch fails or the result is uncertain. Reconcile the original attempt before retrying. |
+| Validate | Wait for the migration container to exit successfully and compare actual changesets with the release manifest. | The exit code is missing, the schema differs or a changeset only partially applied. |
+| Deploy | Start green with the same image digest, app_role and automatic Liquibase updates disabled. | Health or business checks fail. Verify where traffic is going before taking further action. |
+
+If a port conflict prevents green from starting, confirm blue can still process transactions. Keep the compatible column and fix the port configuration. The [independent recovery pipeline](../04-independent-recovery-pipeline/README.md) describes the task request, duplicate handling and approval checks.
+
+## Database recovery checks
+
+| Official documentation | Rehearsal on a disposable database |
 | --- | --- |
-| [Liquibase forum · Testing rollback safety](https://forum.liquibase.org/t/how-can-i-ensure-liquibase-rollbacks-are-truly-safe-and-testable-in-real-world-deployments/10533) | Introduce a constraint that prevents the inverse operation. Check that a partially reverted database enters review, then compare real data and schema with the baseline. |
-| [Liquibase issue 1605 · Multiple changelogs](https://github.com/liquibase/liquibase/issues/1605) | Apply a second service's changes after the first service's tag. Check that the recovery job rejects a reversal spanning both releases. This closed issue is historical evidence, not a claim about current versions. |
+| [Liquibase rollback SQL preview](https://docs.liquibase.com/community/reference-guide-5-0/init-update-and-rollback-commands/rollback-sql) | Review the generated SQL, then exercise the inverse against realistic constraints and sample data. Compare the actual rows and schema with the baseline. |
+| [Liquibase rollback by tag](https://docs.liquibase.com/community/reference-guide-5-0/init-update-and-rollback-commands/rollback) | Apply another service's changes after the target tag. Verify the recovery job blocks a reversal that would undo someone else's release. |
 
 See the [recovery drills](../06-failure-scenarios/README.md) for expected outcomes and evidence to capture.
