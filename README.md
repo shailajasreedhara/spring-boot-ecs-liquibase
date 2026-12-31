@@ -16,7 +16,7 @@ Start with the **[independent recovery pipeline specification](docs/04-independe
 4. [Independent recovery pipeline implementation specification](docs/04-independent-recovery-pipeline/README.md)
 5. [IAM roles and database permissions](docs/05-iam-security/README.md)
 6. [Recovery scenarios and acceptance tests](docs/06-failure-scenarios/README.md)
-7. [Industry references and community discussions](docs/07-industry-references/README.md)
+7. [Industry references and an ECS migration example](docs/07-industry-references/README.md)
 8. [Architecture decision records](docs/08-architecture-decisions/README.md)
 9. [Rollback compatibility across releases](docs/09-rollback-compatibility/README.md)
 
